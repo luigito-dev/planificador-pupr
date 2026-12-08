@@ -3029,7 +3029,7 @@ function wizardHTML(){
     '</ol><p class="small muted" style="margin:10px 0 0">¿Dudas? Toca <strong>Ayuda</strong> arriba a la derecha.</p></div>';
 }
 /* ---------------- Ayuda ---------------- */
-var APP_VERSION='8 dic 2026 · 9:00 am';
+var APP_VERSION='8 dic 2026 · 9:15 am';
 function openHelp(){
   var sec=function(t,items){ return '<h4 style="margin:16px 0 6px">'+t+'</h4><ul style="margin:0;padding-left:20px">'+items.map(function(i){return '<li style="margin:4px 0">'+i+'</li>';}).join('')+'</ul>'; };
   var body='<p style="margin-top:0">El planificador arma el plan de estudios de cada estudiante, trimestre por trimestre, siguiendo los prerrequisitos y las reglas de PUPR.</p>'+
@@ -5310,7 +5310,7 @@ function exportPlanPDF(opts){
     doc.text(fmtCr(Core.termCredits(t))+' créditos'+(pc?'  ·  Costo aprox. '+money(pc.total):''), 612-54, y, {align:'right'});
     doc.autoTable(Object.assign({}, TABLE_STYLE, {startY:y+6,
       head:[['Curso','Descripción','Créditos','Estado/Nota','Prerrequisito']],
-      body:t.courses.map(function(c){ var eg=planElecGroup(c,curP,sgP); return [c.code, pdfSafe(c.name)+(isProject(c)?' [Proyecto]':'')+(eg?' ['+elecKind(eg)[1]+']':'')+(c.placeholder?' (por seleccionar)':''), fmtCr(c.credits), c.grade||'', pdfSafe(prereqParts(c,stPdf).map(function(p){return p.t;}).join(''))]; }),
+      body:t.courses.map(function(c){ var eg=planElecGroup(c,curP,sgP); return [c.code, pdfSafe(c.name)+(eg?' ['+elecKind(eg)[1]+']':'')+(c.placeholder?' (por seleccionar)':''), fmtCr(c.credits), c.grade||'', pdfSafe(prereqParts(c,stPdf).map(function(p){return p.t;}).join(''))]; }),
       columnStyles:{0:{cellWidth:70,fontStyle:'bold'},2:{cellWidth:50,halign:'right'},3:{cellWidth:62},4:{cellWidth:110}},
       didParseCell:function(d){ if(d.section==='body' && d.column.index===4) d.cell.styles.textColor=[255,255,255]; },
       didDrawCell:function(d){
