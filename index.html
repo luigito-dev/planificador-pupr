@@ -109,6 +109,7 @@ textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:
 .ctable .act{text-align:right}
 .ctable tr.excluded td{color:var(--muted)}
 .ctable tr.excluded td.code{font-weight:500}
+.tag.proj{background:#efe6fb;color:#5b2a91;font-weight:600} .crow.proj{box-shadow:inset 3px 0 0 #8a5cc7} table.sh .tag.proj{background:#efe6fb;color:#5b2a91}
 .tag{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:9px;background:var(--soft);color:var(--muted);white-space:nowrap;margin-left:4px;vertical-align:1px}
 .g-done{color:var(--ok);font-weight:600}
 .g-ip{color:var(--ip);font-weight:600}
@@ -2142,6 +2143,9 @@ function elecKind(group){ return ELEC_KIND[String(group||'').toUpperCase()] || [
 function elecTag(group, n){ var k=elecKind(group); return '<span class="tag k-'+k[0]+'">'+esc(k[1])+(n?' '+n:'')+'</span>'; }
 function slotGroupMap(cur){ var m={}; (cur?cur.courses:[]).forEach(function(c){ if(c.type==='ELEC') m[c.code]=c.group; }); return m; }
 /** Grupo de electiva de un curso del plan: por su espacio (slot) o, si es opción, por su grupo. */
+/** Clases que tienen proyecto (Industrial). El capstone (CAP) también cuenta como proyecto. */
+var PROJECT_CODES={'IE 2220':1,'IE 2311':1,'IE 3222':1,'IE 3361':1,'IE 3500':1,'IE 3510':1,'IE 4915':1,'IE 4990':1,'IE 4995':1};
+function isProject(c){ return !!c && (c.type==='CAP' || !!PROJECT_CODES[Core.normCode(c.code||'')]); }
 function planElecGroup(c, cur, sg){
   if(c.slot && sg[c.slot]) return sg[c.slot];
   if(c.placeholder && sg[c.code]) return sg[c.code];
@@ -3025,7 +3029,7 @@ function wizardHTML(){
     '</ol><p class="small muted" style="margin:10px 0 0">¿Dudas? Toca <strong>Ayuda</strong> arriba a la derecha.</p></div>';
 }
 /* ---------------- Ayuda ---------------- */
-var APP_VERSION='25 nov 2026 · 11:40 am';
+var APP_VERSION='8 dic 2026 · 9:00 am';
 function openHelp(){
   var sec=function(t,items){ return '<h4 style="margin:16px 0 6px">'+t+'</h4><ul style="margin:0;padding-left:20px">'+items.map(function(i){return '<li style="margin:4px 0">'+i+'</li>';}).join('')+'</ul>'; };
   var body='<p style="margin-top:0">El planificador arma el plan de estudios de cada estudiante, trimestre por trimestre, siguiendo los prerrequisitos y las reglas de PUPR.</p>'+
@@ -3134,10 +3138,10 @@ rvHTML+'</div>';
       if(t.courses.length){
         t.courses.forEach(function(c){
           var eg=planElecGroup(c,cur,sgMap);
-          var tags=(eg?elecTag(eg):'')+(c.placeholder?'<span class="tag">por escoger</span>':'')+(c.type==='PREP'?'<span class="tag">prep.</span>':'')+(c.type==='CAP'?'<span class="tag">proyecto</span>':'')+(c.offer?'<span class="tag">solo '+esc(c.offer.map(function(o){return o.slice(0,2).toUpperCase();}).join('/'))+'</span>':'');
+          var tags=(eg?elecTag(eg):'')+(c.placeholder?'<span class="tag">por escoger</span>':'')+(c.type==='PREP'?'<span class="tag">prep.</span>':'')+(isProject(c)?'<span class="tag proj">Proyecto</span>':'')+(c.offer?'<span class="tag">solo '+esc(c.offer.map(function(o){return o.slice(0,2).toUpperCase();}).join('/'))+'</span>':'');
           var pin=c.fixed?'':(edit?'<button class="pinbtn'+(c.pinned?' on':'')+'" data-action="toggle-pin" title="'+(c.pinned?'Fijo: se queda en este trimestre al acomodar. Toca para soltarlo.':'Toca para dejarlo fijo en este trimestre.')+'" aria-label="'+(c.pinned?'Soltar':'Fijar')+' '+esc(c.code)+'">'+(c.pinned?'●':'○')+'</button>':(c.pinned?'<span class="pin-dot" title="Fijo: se queda en este trimestre al acomodar." aria-label="fijo">•</span>':''));
           var pre=prereqHTML(c,stP);
-          html+='<div class="crow '+(c.grade==='IP'||c.fixed?'ip':'')+'" data-uid="'+c.uid+'">'+
+          html+='<div class="crow '+(c.grade==='IP'||c.fixed?'ip':'')+(isProject(c)?' proj':'')+'" data-uid="'+c.uid+'">'+
             '<div class="cl1"><span class="code">'+esc(c.code)+'</span>'+pin+'<span class="nm">'+esc(c.name||'')+'</span><span class="ccr">'+fmtCr(c.credits)+'</span>'+
             (c.grade?'<span class="cg '+gradeClass(c.grade)+'">'+esc(c.grade)+'</span>':'')+
             (edit?'<button class="btn sm edbtn" data-action="edit-course" aria-label="Editar '+esc(c.code)+'">Editar</button>':'')+'</div>'+
@@ -4240,7 +4244,7 @@ function auditBody(){
     var rec=recordFor(c.code), g=rec?String(rec.grade).toUpperCase():'';
     var notes=(c.prereqText||'').split(',').map(function(x){return x.trim();}).filter(function(x){return x && !Core.isCourseCode(x);});
     var pre=reqs(c.prereqs)+(notes.length?((c.prereqs||[]).length?', ':'')+'<span class="nt">'+esc(notes.join(', '))+'</span>':'');
-    return {s:statusOf(g), html:'<td class="cd">'+codeCell+'</td><td class="tt">'+esc(c.name||'')+titleExtra+'</td><td class="c">'+fmtCr(c.credits)+'</td>'+
+    return {s:statusOf(g), html:'<td class="cd">'+codeCell+'</td><td class="tt">'+esc(c.name||'')+(isProject(c)?' <span class="tag proj">Proyecto</span>':'')+titleExtra+'</td><td class="c">'+fmtCr(c.credits)+'</td>'+
       '<td class="c gr">'+gradeSel(c.code,g,false)+'</td>'+
       '<td class="tm"><input data-at aria-label="Trimestre de '+esc(c.code)+'" value="'+esc(rec?tS(rec.term):'')+'"'+(rec?' placeholder="FA 2025"':' disabled')+' list="termList"></td>'+
       '<td class="pr">'+pre+'</td><td class="pr">'+reqs(c.coreqs)+'</td>'};
@@ -5306,7 +5310,7 @@ function exportPlanPDF(opts){
     doc.text(fmtCr(Core.termCredits(t))+' créditos'+(pc?'  ·  Costo aprox. '+money(pc.total):''), 612-54, y, {align:'right'});
     doc.autoTable(Object.assign({}, TABLE_STYLE, {startY:y+6,
       head:[['Curso','Descripción','Créditos','Estado/Nota','Prerrequisito']],
-      body:t.courses.map(function(c){ var eg=planElecGroup(c,curP,sgP); return [c.code, pdfSafe(c.name)+(eg?' ['+elecKind(eg)[1]+']':'')+(c.placeholder?' (por seleccionar)':''), fmtCr(c.credits), c.grade||'', pdfSafe(prereqParts(c,stPdf).map(function(p){return p.t;}).join(''))]; }),
+      body:t.courses.map(function(c){ var eg=planElecGroup(c,curP,sgP); return [c.code, pdfSafe(c.name)+(isProject(c)?' [Proyecto]':'')+(eg?' ['+elecKind(eg)[1]+']':'')+(c.placeholder?' (por seleccionar)':''), fmtCr(c.credits), c.grade||'', pdfSafe(prereqParts(c,stPdf).map(function(p){return p.t;}).join(''))]; }),
       columnStyles:{0:{cellWidth:70,fontStyle:'bold'},2:{cellWidth:50,halign:'right'},3:{cellWidth:62},4:{cellWidth:110}},
       didParseCell:function(d){ if(d.section==='body' && d.column.index===4) d.cell.styles.textColor=[255,255,255]; },
       didDrawCell:function(d){
